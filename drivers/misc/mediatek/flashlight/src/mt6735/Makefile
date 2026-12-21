@@ -9,6 +9,9 @@ obj-y				+= strobe_sub_sid2_part2.o
 obj-y				+= sub_strobe.o
 obj-y				+= strobe_main_sid1_part2.o
 obj-y				+= strobe_part_id.o
+ifeq ($(CONFIG_CUSTOM_KERNEL_FLASHLIGHT),"dummy_flashlight")
+obj-y				+= sy7806_stub.o
+endif
 obj-y				+= strobe_sub_sid1_part2.o
 
 ifeq ($(wildcard $(srctree)/drivers/misc/mediatek/mach/$(MTK_PLATFORM)/$(ARCH_MTK_PROJECT)/flashlight/strobe_main_sid2_part1.c),)
