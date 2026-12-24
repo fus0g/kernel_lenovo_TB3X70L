@@ -237,6 +237,7 @@ extern LCM_DRIVER hx8394c_wxga_dsi_vdo_lcm_drv;
 extern LCM_DRIVER nt35595_truly_fhd_dsi_vdo_lcm_drv;
 extern LCM_DRIVER hx8394d_wsvga_dsi_vdo_guanzhen_lcm_drv;
 extern LCM_DRIVER nt51021b_wsvga_dsi_vdo_innolux_lcm_drv;
+extern LCM_DRIVER nt51021_fhd_dsi_vdo_boe_lcm_drv;
 extern LCM_DRIVER ili9881c_dsi_vdo_lcm_drv;
 extern LCM_DRIVER hx8394f_dsi_vdo_lcm_drv;
 extern LCM_DRIVER b080uan01_2_wuxga_dsi_vdo_lcm_drv;

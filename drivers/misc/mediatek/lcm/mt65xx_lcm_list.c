@@ -925,6 +925,10 @@ LCM_DRIVER *lcm_driver_list[] = {
 	&nt51021b_wsvga_dsi_vdo_innolux_lcm_drv,
 #endif
 
+#if defined(NT51021_FHD_DSI_VDO_BOE)
+	&nt51021_fhd_dsi_vdo_boe_lcm_drv,
+#endif
+
 #if defined(HX8394D_WSVGA_DSI_VDO_GUANZHEN)
 	&hx8394d_wsvga_dsi_vdo_guanzhen_lcm_drv,
 #endif
