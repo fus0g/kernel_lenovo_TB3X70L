@@ -1905,8 +1905,9 @@ static void Ext_Speaker_Amp_Change(bool enable)
 			mt_set_gpio_out(pin_extspkamp_2, GPIO_OUT_ZERO);	/* low disable */
 		}
 #else
-		//AudDrv_GPIO_EXTAMP_Select(false);
-		//AudDrv_GPIO_EXTAMP2_Select(false);
+		/* TB3-X70L (as stock): two external amps, plain high/low pin states */
+		AudDrv_GPIO_EXTAMP_Select(false);
+		AudDrv_GPIO_EXTAMP2_Select(false);
 #endif /*CONFIG_MTK_LEGACY*/
 
 		/*udelay(1000);*/
@@ -1924,10 +1925,8 @@ static void Ext_Speaker_Amp_Change(bool enable)
 		if (pin_extspkamp_2 != NULL_PIN_DEFINITION)
 			mt_set_gpio_out(pin_extspkamp_2, GPIO_OUT_ONE);	/* high enable */
 #else
-		//AudDrv_GPIO_EXTAMP2_Select(false);
-		mutex_lock(&Ana_Ctrl_Mutex);
-		AudDrv_GPIO_EXTAMP_Select_Mode(3, 1);
-		mutex_unlock(&Ana_Ctrl_Mutex);
+		AudDrv_GPIO_EXTAMP_Select(true);
+		AudDrv_GPIO_EXTAMP2_Select(true);
 #endif /*CONFIG_MTK_LEGACY*/
 		msleep(SPK_WARM_UP_TIME);
 #endif
@@ -1945,9 +1944,8 @@ static void Ext_Speaker_Amp_Change(bool enable)
 			mt_set_gpio_out(pin_extspkamp_2, GPIO_OUT_ZERO);	/* low disbale */
 		}
 #else
-		AudDrv_GPIO_EXTAMP_Select_Mode(3, 0);
-		udelay(1*1000);
-		//AudDrv_GPIO_EXTAMP2_Select(true);
+		AudDrv_GPIO_EXTAMP_Select(false);
+		AudDrv_GPIO_EXTAMP2_Select(false);
 #endif
 		udelay(50);
 #endif
