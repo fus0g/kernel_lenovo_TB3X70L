@@ -2419,6 +2419,40 @@ static int kxtj2_1009_local_init(void)
 {
 	GSE_LOG("kxtj2_1009_local_init\n");
 	KXTJ2_1009_power(hw, 1);
+	{
+		/* the DT does not describe this chip: create the I2C client ourselves */
+		static const unsigned short kx_addrs[] = { 0x0e, 0x0f };
+		struct i2c_adapter *adap = i2c_get_adapter(hw->i2c_num);
+		int k;
+
+		if (adap) {
+			for (k = 0; k < ARRAY_SIZE(kx_addrs); k++) {
+				struct i2c_board_info bi;
+				u8 reg = 0x0f, val = 0;	/* WHO_AM_I, 0x09 on KXTJ2-1009 */
+				struct i2c_msg msgs[2] = {
+					{ .addr = kx_addrs[k], .flags = 0, .len = 1, .buf = &reg },
+					{ .addr = kx_addrs[k], .flags = I2C_M_RD, .len = 1, .buf = &val },
+				};
+
+				/* only the address that really answers gets a client (one misc device!) */
+				if (i2c_transfer(adap, msgs, 2) != 2 || val != 0x09) {
+					GSE_LOG("no KXTJ2 at 0x%02x (val 0x%02x)\n", kx_addrs[k], val);
+					continue;
+				}
+				memset(&bi, 0, sizeof(bi));
+				strlcpy(bi.type, KXTJ2_1009_DEV_NAME, I2C_NAME_SIZE);
+				bi.addr = kx_addrs[k];
+				if (!i2c_new_device(adap, &bi))
+					GSE_ERR("i2c_new_device 0x%02x failed\n", kx_addrs[k]);
+				else
+					GSE_ERR("KXTJ2 found at 0x%02x\n", kx_addrs[k]);
+				break;
+			}
+			i2c_put_adapter(adap);
+		} else {
+			GSE_ERR("i2c adapter %d not found\n", hw->i2c_num);
+		}
+	}
 	if(i2c_add_driver(&kxtj2_1009_i2c_driver))
 	{
 		GSE_ERR("add driver error\n");
@@ -2437,9 +2471,16 @@ static int __init kxtj2_1009_init(void)
 {
 	const char *name = "mediatek,kxtj2_1009";
 
-	hw = get_accel_dts_func(name, hw);
-	if (!hw)
-		GSE_ERR("get dts info fail\n");
+	if (!get_accel_dts_func(name, hw)) {
+		/* TB3-X70L: the bootloader's DT has no kxtj2_1009 node, use built-in values */
+		GSE_ERR("get dts info fail, using built-in defaults\n");
+		hw->i2c_num = 2;
+		hw->direction = 0;
+		hw->power_id = POWER_NONE_MACRO;
+		hw->power_vol = 0;
+		hw->firlen = 16;
+		hw->is_batch_supported = false;
+	}
 
 	acc_driver_add(&kxtj2_1009_init_info);
 

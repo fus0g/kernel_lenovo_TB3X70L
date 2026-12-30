@@ -85,6 +85,8 @@ struct pinctrl *accdet_pinctrl1;
 struct pinctrl_state *pins_eint_int;
 struct pinctrl_state *pins_hs_out0;
 struct pinctrl_state *pins_hs_out1;
+/* TB3-X70L DT has no hs_out0/hs_out1 states (stock kernel works without them) */
+#define accdet_hs_out(st) do { if (!IS_ERR_OR_NULL(st)) pinctrl_select_state(accdet_pinctrl1, st); } while (0)
 #endif
 #ifdef DEBUG_THREAD
 #endif
@@ -503,7 +505,7 @@ static irqreturn_t accdet_eint_func(int irq, void *data)
 #endif
 
 #ifndef CONFIG_ACCDET_SGM3799
-		pinctrl_select_state(accdet_pinctrl1, pins_hs_out0);
+		accdet_hs_out(pins_hs_out0);
 #endif
 
 		/* update the eint status */
@@ -533,7 +535,7 @@ static irqreturn_t accdet_eint_func(int irq, void *data)
 
 #ifndef CONFIG_ACCDET_SGM3799
 		mdelay(300);
-		pinctrl_select_state(accdet_pinctrl1, pins_hs_out1);
+		accdet_hs_out(pins_hs_out1);
 		mdelay(150);
 #endif
 		mod_timer(&micbias_timer, jiffies + MICBIAS_DISABLE_TIMER);
@@ -579,18 +581,12 @@ static inline int accdet_setup_eint(struct platform_device *accdet_device)
 	pinctrl_select_state(accdet_pinctrl1, pins_eint_int);
 
 	pins_hs_out0 = pinctrl_lookup_state(accdet_pinctrl1, "hs_out0");
-	if (IS_ERR(pins_hs_out0)) {
-		ret = PTR_ERR(pins_hs_out0);
-		dev_err(&accdet_device->dev, "fwq Cannot find accdet pinctrl state_eint_accdet!\n");
-		return ret;
-	}
+	if (IS_ERR(pins_hs_out0))
+		pins_hs_out0 = NULL;
     	pins_hs_out1 = pinctrl_lookup_state(accdet_pinctrl1, "hs_out1");
-	if (IS_ERR(pins_hs_out1)) {
-		ret = PTR_ERR(pins_hs_out1);
-		dev_err(&accdet_device->dev, "fwq Cannot find accdet pinctrl state_eint_accdet!\n");
-		return ret;
-	}
-       pinctrl_select_state(accdet_pinctrl1, pins_hs_out0);
+	if (IS_ERR(pins_hs_out1))
+		pins_hs_out1 = NULL;
+       accdet_hs_out(pins_hs_out0);
 
 	/*node = of_find_matching_node(node, accdet_of_match);*/
 	node = of_find_matching_node(node, accdet_of_match);
@@ -876,10 +872,10 @@ static inline void check_cable_type(void)
 			if (1 == eint_accdet_sync_flag) {
 				#ifdef CONFIG_ACCDET_SGM3799
 				if (swapstate == 0) {
-					pinctrl_select_state(accdet_pinctrl1, pins_hs_out1);
+					accdet_hs_out(pins_hs_out1);
 					swapstate = 1;
 				} else {
-					pinctrl_select_state(accdet_pinctrl1, pins_hs_out0);
+					accdet_hs_out(pins_hs_out0);
 					swapstate = 0;
 				}
 				#endif
