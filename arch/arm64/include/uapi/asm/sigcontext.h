@@ -50,7 +50,12 @@ struct fpsimd_context {
 	struct _aarch64_ctx head;
 	__u32 fpsr;
 	__u32 fpcr;
+#ifdef __SIZEOF_INT128__
 	__uint128_t vregs[32];
+#else
+	/* same layout, for 32-bit userspace including these headers */
+	__u64 vregs[64] __attribute__((aligned(16)));
+#endif
 };
 
 /* ESR_EL1 context */
