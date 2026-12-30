@@ -134,3 +134,11 @@ config TOUCHSCREEN_MTK_GT9271
 source "drivers/input/touchscreen/mediatek/GT9271/Kconfig"
 
 endif
+
+config MTK_TPD_LANDSCAPE
+	bool "Touch panel is native landscape (report X=long axis, Y=short axis)"
+	default n
+	help
+	  Report the touch axes as screen height x screen width, as on the
+	  Lenovo TB3-X70L whose digitizer is mounted landscape.  Does not
+	  rotate the display.

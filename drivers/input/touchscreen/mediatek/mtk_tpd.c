@@ -514,7 +514,8 @@ static int tpd_probe(struct platform_device *pdev)
 	/* TPD_RES_Y = simple_strtoul(LCM_HEIGHT, NULL, 0); */
 
 	#ifdef CONFIG_MTK_LCM_PHYSICAL_ROTATION
-	if (0 == strncmp(CONFIG_MTK_LCM_PHYSICAL_ROTATION, "90", 2)
+	if (IS_ENABLED(CONFIG_MTK_TPD_LANDSCAPE)
+		|| 0 == strncmp(CONFIG_MTK_LCM_PHYSICAL_ROTATION, "90", 2)
 		|| 0 == strncmp(CONFIG_MTK_LCM_PHYSICAL_ROTATION, "270", 3)) {
 #ifdef CONFIG_MTK_FB	/*Fix build errors,as some projects  cannot support these apis while bring up*/
 		TPD_RES_Y = DISP_GetScreenWidth();

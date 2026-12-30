@@ -991,7 +991,7 @@ static s32 gtp_init_panel(struct i2c_client *client)
 	u8 check_sum = 0;
 	u8 opr_buf[16];
 	u8 sensor_id = 0;
-        u8 flash_cfg_version;
+        u8 flash_cfg_version = 0;
 	
 	u8 cfg_info_group1[] = CTP_CFG_GROUP1;
 	u8 cfg_info_group2[] = CTP_CFG_GROUP2;
@@ -1073,7 +1073,7 @@ static s32 gtp_init_panel(struct i2c_client *client)
 			
 			flash_cfg_version = opr_buf[0];
                         grp_cfg_version = send_cfg_buf[sensor_id][0];	/* backup group config version */
-			if (flash_cfg_version < 90 && flash_cfg_version > grp_cfg_version) { 
+			if (flash_cfg_version < 90) { 
 				send_cfg_buf[sensor_id][0] = 0x00;
 				fixed_config = 0;
 			} else {
@@ -1154,7 +1154,7 @@ static s32 gtp_init_panel(struct i2c_client *client)
 			GTP_ERROR("Send config error.");
 		/* set config version to CTP_CFG_GROUP */
 		/* for resume to send config */
-		if (flash_cfg_version < 90 && flash_cfg_version > grp_cfg_version) { 
+		if (flash_cfg_version < 90) { 
 		config[GTP_ADDR_LENGTH] = grp_cfg_version;
 		check_sum = 0;
 		for (i = GTP_ADDR_LENGTH; i < cfg_len; i++)
