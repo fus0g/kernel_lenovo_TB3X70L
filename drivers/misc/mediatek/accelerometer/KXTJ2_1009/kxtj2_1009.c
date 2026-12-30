@@ -2475,7 +2475,7 @@ static int __init kxtj2_1009_init(void)
 		/* TB3-X70L: the bootloader's DT has no kxtj2_1009 node, use built-in values */
 		GSE_ERR("get dts info fail, using built-in defaults\n");
 		hw->i2c_num = 2;
-		hw->direction = 0;
+		hw->direction = 5;	/* swap X/Y, invert Z: measured on TB3-X70L */
 		hw->power_id = POWER_NONE_MACRO;
 		hw->power_vol = 0;
 		hw->firlen = 16;
