@@ -65,8 +65,8 @@ static imgsensor_info_struct imgsensor_info = {
 		.framelength = 2017,			//record different mode's framelength
 		.startx = 0,					//record different mode's startx of grabwindow
 		.starty = 0,					//record different mode's starty of grabwindow
-		.grabwindow_width = 2592,		//record different mode's width of grabwindow
-		.grabwindow_height = 1944,		//record different mode's height of grabwindow
+		.grabwindow_width = 1296,		//record different mode's width of grabwindow
+		.grabwindow_height = 972,		//record different mode's height of grabwindow
 		/*	 following for MIPIDataLowPwr2HighSpeedSettleDelayCount by different scenario	*/
 		.mipi_data_lp2hs_settle_dc = 14,
 		/*	 following for GetDefaultFramerateByScenario()	*/
@@ -132,15 +132,15 @@ static imgsensor_info_struct imgsensor_info = {
     .min_shutter = 1,        //min shutter
     .max_frame_length = 0xffff,//max framelength by sensor register's limitation
     .ae_shut_delay_frame = 0,    //shutter delay frame for AE cycle, 2 frame with ispGain_delay-shut_delay=2-0=2
-    .ae_sensor_gain_delay_frame = 0,//sensor gain delay frame for AE cycle,2 frame with ispGain_delay-sensor_gain_delay=2-0=2
+    .ae_sensor_gain_delay_frame = 1,//sensor gain delay frame for AE cycle,2 frame with ispGain_delay-sensor_gain_delay=2-0=2
     .ae_ispGain_delay_frame = 2,//isp gain delay frame for AE cycle
     .ihdr_support = 0,      //1, support; 0,not support
     .ihdr_le_firstline = 0,  //1,le first ; 0, se first
     .sensor_mode_num = 5,      //support sensor mode num
 
-    .cap_delay_frame = 1,        //enter capture delay frame num
-    .pre_delay_frame = 1,         //enter preview delay frame num
-    .video_delay_frame = 4,        //enter video delay frame num
+    .cap_delay_frame = 3,        //enter capture delay frame num
+    .pre_delay_frame = 3,         //enter preview delay frame num
+    .video_delay_frame = 3,        //enter video delay frame num
     .hs_video_delay_frame = 3,    //enter high speed video  delay frame num
     .slim_video_delay_frame = 3,//enter slim video delay frame num
 
@@ -148,7 +148,7 @@ static imgsensor_info_struct imgsensor_info = {
     .sensor_interface_type = SENSOR_INTERFACE_TYPE_MIPI,//sensor_interface_type
     .mipi_sensor_type = MIPI_OPHY_NCSI2, //0,MIPI_OPHY_NCSI2;  1,MIPI_OPHY_CSI2
     .mipi_settle_delay_mode = MIPI_SETTLEDELAY_AUTO,//0,MIPI_SETTLEDELAY_AUTO; 1,MIPI_SETTLEDELAY_MANNUAL
-    .sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_Gb,//sensor output first pixel color
+    .sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_Gr,//sensor output first pixel color
     .mclk = 24,//mclk value, suggest 24 or 26 for 24Mhz or 26Mhz
     .mipi_lane_num = SENSOR_MIPI_2_LANE,//mipi lane num
     .i2c_addr_table = {0x40, 0xff},//record sensor support all write id addr, only supprt 4must end with 0xff
@@ -156,10 +156,10 @@ static imgsensor_info_struct imgsensor_info = {
 
 
 static imgsensor_struct imgsensor = {
-    .mirror = IMAGE_V_MIRROR,                //mirrorflip information
+    .mirror = IMAGE_H_MIRROR,                //mirrorflip information
     .sensor_mode = IMGSENSOR_MODE_INIT, //IMGSENSOR_MODE enum value,record current sensor mode,such as: INIT, Preview, Capture, Video,High Speed Video, Slim Video
     .shutter = 0x3D0,                    //current shutter
-    .gain = 0x100,                        //current gain
+    .gain = 0x0,                        //current gain
     .dummy_pixel = 0,                    //current dummypixel
     .dummy_line = 0,                    //current dummyline
     .current_fps = 300,  //full size current fps : 24fps for PIP, 30fps for Normal or ZSD
@@ -2418,7 +2418,7 @@ static void sensor_init(void)
 
 static void preview_setting(void)
 { 
-#if 0       // original preview setting
+#if 1       // original preview setting (stock: 1296x972 binned)
 	//////////////////////////////////////////////////////////////////////////
 	//			Sensor        	 : Hi-545
 	//      Set Name         : Preview
@@ -3410,6 +3410,8 @@ static kal_uint32 set_max_framerate_by_scenario(MSDK_SCENARIO_ID_ENUM scenario_i
 
 static kal_uint32 get_default_framerate_by_scenario(MSDK_SCENARIO_ID_ENUM scenario_id, MUINT32 *framerate)
 {
+	if (framerate == NULL) /* HAL may pass no result pointer */
+		return ERROR_NONE;
     LOG_INF("scenario_id = %d\n", scenario_id);
 	
     switch (scenario_id) {

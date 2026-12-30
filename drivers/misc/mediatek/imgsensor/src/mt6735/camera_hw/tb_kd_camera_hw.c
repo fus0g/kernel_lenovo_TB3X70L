@@ -218,168 +218,133 @@ int kdCISModulePowerOn(CAMERA_DUAL_CAMERA_SENSOR_ENUM SensorIdx, char *currSenso
 	else if (DUAL_CAMERA_MAIN_2_SENSOR == SensorIdx)
 		pinSetIdx = 2;
 
+	/*
+	 * Power sequences recovered from the stock TB3-X70L kernel (kdCISModulePowerOn).
+	 * MAIN = imx219 (ov8856 shares the sequence), SUB = hi545.  Anything else only parks the pins.
+	 * Rails: VCAMA 2.8V, VCAMD 1.2V, VCAMIO 1.8V, VCAMAF 2.8V.
+	 */
 	/* power ON */
 	if (On) {
-
-#if 0
-		ISP_MCLK1_EN(1);
-		ISP_MCLK2_EN(1);
-		ISP_MCLK3_EN(1);
-#else
-		if (pinSetIdx == 0)
-			ISP_MCLK1_EN(1);
-		else if (pinSetIdx == 1)
-			ISP_MCLK1_EN(1);
-#endif
+		ISP_MCLK1_EN(0);
+		ISP_MCLK2_EN(0);
+		ISP_MCLK3_EN(0);
+		mdelay(5);
 
 		PK_DBG("[PowerON]pinSetIdx:%d, currSensorName: %s\n", pinSetIdx, currSensorName);
 
-		if (pinSetIdx == 0 && currSensorName && (0 == strcmp(currSensorName, SENSOR_DRVNAME_HI545_MIPI_RAW))) {
-			/* First Power Pin low and Reset Pin Low */
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_OFF]);
-
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMRST])
-				mtkcam_gpio_set(pinSetIdx, CAMRST, pinSet[pinSetIdx][IDX_PS_CMRST + IDX_PS_OFF]);
-
-			/* VCAM_IO */
-			if (TRUE != _hwPowerOn(VCAMIO, VOL_1800)) {
-				PK_DBG("[CAMERA SENSOR] Fail to enable IO power (VCAM_IO), power id = %d\n", VCAMIO);
-				goto _kdCISModulePowerOn_exit_;
-			}
-
-            /* VCAM_A */
+		if (pinSetIdx == 0 && currSensorName &&
+		    (!strcmp(currSensorName, "imx219mipiraw") || !strcmp(currSensorName, "ov8856mipiraw"))) {
+			mtkcam_gpio_set(0, CAMPDN, 0);
+			mtkcam_gpio_set(0, CAMRST, 0);
 			if (TRUE != _hwPowerOn(VCAMA, VOL_2800)) {
 				PK_DBG("[CAMERA SENSOR] Fail to enable analog power (VCAM_A), power id = %d\n", VCAMA);
 				goto _kdCISModulePowerOn_exit_;
 			}
-			/* AF_VCC */
+			mdelay(1);
+			if (TRUE != _hwPowerOn(VCAMD, VOL_1200)) {
+				PK_DBG("[CAMERA SENSOR] Fail to enable digital power (VCAM_D), power id = %d\n", VCAMD);
+				goto _kdCISModulePowerOn_exit_;
+			}
+			mdelay(1);
+			if (TRUE != _hwPowerOn(VCAMIO, VOL_1800)) {
+				PK_DBG("[CAMERA SENSOR] Fail to enable IO power (VCAM_IO), power id = %d\n", VCAMIO);
+				goto _kdCISModulePowerOn_exit_;
+			}
+			mdelay(2);
+			ISP_MCLK1_EN(1);
+			mdelay(5);
 			if (TRUE != _hwPowerOn(VCAMAF, VOL_2800)) {
 				PK_DBG("[CAMERA SENSOR] Fail to enable AF power (VCAM_AF), power id = %d\n", VCAMAF);
 				goto _kdCISModulePowerOn_exit_;
 			}
-
-            if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_ON]);
-            mdelay(10);
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMRST])
-				mtkcam_gpio_set(pinSetIdx, CAMRST, pinSet[pinSetIdx][IDX_PS_CMRST + IDX_PS_ON]);
-			
-            mdelay(5);
-		}
-        else if (pinSetIdx == 1 && currSensorName && (0 == strcmp(currSensorName, SENSOR_DRVNAME_OV2680_MIPI_RAW))) {
-			/* First Power Pin low and Reset Pin Low */
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_ON]);
-			/* VCAM_IO */
+			mdelay(1);
+			mtkcam_gpio_set(0, CAMRST, 1);
+			mtkcam_gpio_set(0, CAMPDN, 1);
+		} else if (pinSetIdx == 1 && currSensorName && !strcmp(currSensorName, "hi545mipiraw")) {
+			mtkcam_gpio_set(1, CAMPDN, 0);
+			mdelay(1);
+			mtkcam_gpio_set(1, CAMRST, 0);
+			mdelay(1);
 			if (TRUE != _hwPowerOn(VCAMIO, VOL_1800)) {
 				PK_DBG("[CAMERA SENSOR] Fail to enable IO power (VCAM_IO), power id = %d\n", VCAMIO);
 				goto _kdCISModulePowerOn_exit_;
 			}
-            mdelay(5);
-            /* VCAM_D */
-			if (TRUE != _hwPowerOn(VCAMD, VOL_1500)) {
-				PK_DBG("[CAMERA SENSOR] Fail to enable analog power (VCAM_D), power id = %d\n", VCAMD);
-				goto _kdCISModulePowerOn_exit_;
-			}
-            mdelay(5);
-            /* VCAM_A */
+			mdelay(1);
 			if (TRUE != _hwPowerOn(VCAMA, VOL_2800)) {
 				PK_DBG("[CAMERA SENSOR] Fail to enable analog power (VCAM_A), power id = %d\n", VCAMA);
 				goto _kdCISModulePowerOn_exit_;
 			}
-            mdelay(1);
-
-            #if 1
-			/* enable active sensor */
+			mdelay(10);
+			mdelay(1);
+			mtkcam_gpio_set(1, CAMPDN, 1);
+			mdelay(2);
+			ISP_MCLK1_EN(1);
+			mdelay(12);
+			mdelay(1);
+			mtkcam_gpio_set(1, CAMRST, 1);
+			mdelay(20);
+		} else {
+			/* park the pins in their OFF state */
 			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_ON]);
-            #endif
-            mdelay(1);
-        }
-        else {
-
-			/* VCAM_IO */
-			if (TRUE != _hwPowerOn(VCAMIO, VOL_1800)) {
-				PK_DBG("[CAMERA SENSOR] Fail to enable IO power (VCAM_IO), power id = %d\n", VCAMIO);
-				goto _kdCISModulePowerOn_exit_;
-			}
+				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_OFF]);
+			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMRST])
+				mtkcam_gpio_set(pinSetIdx, CAMRST, pinSet[pinSetIdx][IDX_PS_CMRST + IDX_PS_OFF]);
 		}
 	} else { /* power OFF */
 
 		PK_DBG("[PowerOFF]pinSetIdx:%d\n", pinSetIdx);
-		if (pinSetIdx == 0)
-			ISP_MCLK1_EN(0);
-		else if (pinSetIdx == 1)
-			ISP_MCLK1_EN(0);
 
-		if (pinSetIdx == 0 && currSensorName && (0 == strcmp(currSensorName, SENSOR_DRVNAME_HI545_MIPI_RAW)))
-		{
-		    /* Set Reset Pin Low */
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMRST])
-				mtkcam_gpio_set(pinSetIdx, CAMRST, pinSet[pinSetIdx][IDX_PS_CMRST + IDX_PS_OFF]);
-            mdelay(10);
-			/* Set Power Pin low and Reset Pin Low */
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_OFF]);
-
-			/* AF_VCC */
+		if (pinSetIdx == 0 && currSensorName &&
+		    (!strcmp(currSensorName, "imx219mipiraw") || !strcmp(currSensorName, "ov8856mipiraw"))) {
+			mtkcam_gpio_set(0, CAMPDN, 0);
+			mtkcam_gpio_set(0, CAMRST, 0);
 			if (TRUE != _hwPowerDown(VCAMAF)) {
 				PK_DBG("[CAMERA SENSOR] Fail to OFF AF power (VCAM_AF),power id = %d\n", VCAMAF);
-				/* return -EIO; */
 				goto _kdCISModulePowerOn_exit_;
 			}
-
-            /* VCAM_A */
-			if (TRUE != _hwPowerDown(VCAMA)) {
-				PK_DBG("[CAMERA SENSOR] Fail to OFF analog power (VCAM_A),power id= (%d)\n", VCAMA);
-				/* return -EIO; */
-				goto _kdCISModulePowerOn_exit_;
-			}
-			/* VCAM_IO */
 			if (TRUE != _hwPowerDown(VCAMIO)) {
 				PK_DBG("[CAMERA SENSOR] Fail to OFF digital power (VCAM_IO),power id = %d\n", VCAMIO);
-				/* return -EIO; */
 				goto _kdCISModulePowerOn_exit_;
 			}
-
-		}
-        else if (pinSetIdx == 1 && currSensorName && (0 == strcmp(currSensorName, SENSOR_DRVNAME_OV2680_MIPI_RAW)))
-		{
-			/* Set Power Pin low and Reset Pin Low */
-			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
-				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_ON]);
-
-            /* VCAM_A */
-			if (TRUE != _hwPowerDown(VCAMA)) {
-				PK_DBG("[CAMERA SENSOR] Fail to OFF analog power (VCAM_A),power id= (%d)\n", VCAMA);
-				/* return -EIO; */
-				goto _kdCISModulePowerOn_exit_;
-			}
-            
-			/* VCAM_IO */
-			if (TRUE != _hwPowerDown(VCAMIO)) {
-				PK_DBG("[CAMERA SENSOR] Fail to OFF digital power (VCAM_IO),power id = %d\n", VCAMIO);
-				/* return -EIO; */
-				goto _kdCISModulePowerOn_exit_;
-			}
-
-            /* VCAM_IO */
 			if (TRUE != _hwPowerDown(VCAMD)) {
-				PK_DBG("[CAMERA SENSOR] Fail to OFF digital power (VCAMD),power id = %d\n", VCAMD);
-				/* return -EIO; */
+				PK_DBG("[CAMERA SENSOR] Fail to OFF core power (VCAM_D),power id = %d\n", VCAMD);
 				goto _kdCISModulePowerOn_exit_;
 			}
-        }
-        else {
-			/* VCAM_IO */
+			if (TRUE != _hwPowerDown(VCAMA)) {
+				PK_DBG("[CAMERA SENSOR] Fail to OFF analog power (VCAM_A),power id= (%d)\n", VCAMA);
+				goto _kdCISModulePowerOn_exit_;
+			}
+			ISP_MCLK1_EN(0);
+		} else if (pinSetIdx == 1 && currSensorName && !strcmp(currSensorName, "hi545mipiraw")) {
+			mtkcam_gpio_set(1, CAMRST, 0);
+			msleep(12);
+			ISP_MCLK1_EN(0);
+			mdelay(5);
+			mtkcam_gpio_set(1, CAMPDN, 0);
+			if (TRUE != _hwPowerDown(VCAMA)) {
+				PK_DBG("[CAMERA SENSOR] Fail to OFF analog power (VCAM_A),power id= (%d)\n", VCAMA);
+				goto _kdCISModulePowerOn_exit_;
+			}
+			mdelay(1);
 			if (TRUE != _hwPowerDown(VCAMIO)) {
-				PK_DBG("[CAMERA SENSOR] Fail to OFF digital power (VCAM_IO), power id = %d\n", VCAMIO);
-				/* return -EIO; */
+				PK_DBG("[CAMERA SENSOR] Fail to OFF digital power (VCAM_IO),power id = %d\n", VCAMIO);
 				goto _kdCISModulePowerOn_exit_;
 			}
+			mdelay(2);
+		} else {
+			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMPDN])
+				mtkcam_gpio_set(pinSetIdx, CAMPDN, pinSet[pinSetIdx][IDX_PS_CMPDN + IDX_PS_OFF]);
+			if (GPIO_CAMERA_INVALID != pinSet[pinSetIdx][IDX_PS_CMRST])
+				mtkcam_gpio_set(pinSetIdx, CAMRST, pinSet[pinSetIdx][IDX_PS_CMRST + IDX_PS_OFF]);
+			if (TRUE != _hwPowerDown(VCAMD))
+				goto _kdCISModulePowerOn_exit_;
+			if (TRUE != _hwPowerDown(VCAMA))
+				goto _kdCISModulePowerOn_exit_;
+			if (TRUE != _hwPowerDown(VCAMIO))
+				goto _kdCISModulePowerOn_exit_;
+			if (TRUE != _hwPowerDown(VCAMAF))
+				goto _kdCISModulePowerOn_exit_;
 		}
-
 	}
 
 	return 0;

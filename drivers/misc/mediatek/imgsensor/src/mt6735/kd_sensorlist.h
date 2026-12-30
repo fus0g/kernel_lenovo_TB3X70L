@@ -1,5 +1,9 @@
 //s_add new sensor driver here
 //export funtions
+/*TB3-X70L sensors (stock order: imx219, ov8856, hi545)*/
+UINT32 IMX219_MIPI_RAW_SensorInit(PSENSOR_FUNCTION_STRUCT *pfFunc);
+UINT32 HI545_MIPI_RAW_SensorInit(PSENSOR_FUNCTION_STRUCT *pfFunc);
+
 /*OV*/
 UINT32 OV5693_MIPI_RAW_SensorInit(PSENSOR_FUNCTION_STRUCT *pfFunc);
 UINT32 OV5693_MIPI_RAW_QTECH_SensorInit(PSENSOR_FUNCTION_STRUCT *pfFunc);
@@ -19,6 +23,16 @@ UINT32 S5K3M2SUNNY_MIPI_RAW_SensorInit(PSENSOR_FUNCTION_STRUCT *pfFunc);
 //! 2. This file should be the same as mediatek\custom\common\hal\imgsensor\src\sensorlist.cpp
 ACDK_KD_SENSOR_INIT_FUNCTION_STRUCT kdSensorList[MAX_NUM_OF_SUPPORT_SENSOR+1] =
 {
+	/* TB3-X70L: same slots as the stock kernel table: 0=imx219 (main), 1=ov8856 (not fitted, no driver), 2=hi545 (front) */
+#if defined(IMX219_MIPI_RAW)
+    {IMX219_SENSOR_ID, SENSOR_DRVNAME_IMX219_MIPI_RAW, IMX219_MIPI_RAW_SensorInit},
+#endif
+#if defined(IMX219_MIPI_RAW) || defined(HI545_MIPI_RAW)
+    {0, {0}, NULL}, /* slot 1: ov8856 */
+#endif
+#if defined(HI545_MIPI_RAW)
+    {HI545MIPI_SENSOR_ID, SENSOR_DRVNAME_HI545_MIPI_RAW, HI545_MIPI_RAW_SensorInit},
+#endif
 	/*S5K*/
 #if defined(S5K3M2_MIPI_RAW)
     {S5K3M2_SENSOR_ID, SENSOR_DRVNAME_S5K3M2_MIPI_RAW, S5K3M2_MIPI_RAW_SensorInit},
